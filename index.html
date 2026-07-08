@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>អំណាន រឿងយ៉ារីមើលថែប្អូន</title>
+    <!-- Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- SweetAlert2 for popups -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- FontAwesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&family=Moul&display=swap');
+        
+        body {
+            font-family: 'Battambang', cursive;
+            background-color: #f0fdf4;
+            color: #1f2937;
+        }
+        .title-font {
+            font-family: 'Moul', cursive;
+        }
+        /* Custom Styles for Interactive Elements */
+        .svg-lines {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+        .match-item {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .match-item.selected {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+            transform: scale(1.05);
+        }
+        .match-item.correct { border-color: #22c55e; background-color: #dcfce7; }
+        .match-item.wrong { border-color: #ef4444; background-color: #fee2e2; }
+        .game-card { perspective: 1000px; }
+        .game-card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .game-card.flipped .game-card-inner { transform: rotateY(180deg); }
+        .game-card-front, .game-card-back {
+            backface-visibility: hidden;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+        }
+        .game-card-back { transform: rotateY(180deg); }
+        select { -webkit-appearance: none; appearance: none; }
+        .disabled-section { opacity: 0.7; pointer-events: none; }
+    </style>
+</head>
+<body class="p-2 sm:p-6 pb-24">
+
+    <div class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border-t-8 border-green-500 relative">
+        
+        <!-- Header & Profile Section -->
+        <div class="bg-green-50 p-6 border-b border-green-200">
+            <div class="flex flex-col sm:flex-row items-center gap-6">
+                <!-- Logo Upload -->
+                <div class="relative group">
+                    <div class="w-32 h-32 rounded-full border-4 border-white shadow-lg overflow-hidden bg-gray-200 flex items-center justify-center relative cursor-pointer" onclick="document.getElementById('logoInput').click()">
+                        <img id="schoolLogo" src="" alt="Logo" class="w-full h-full object-cover hidden">
+                        <i id="logoPlaceholder" class="fa-solid fa-camera text-4xl text-gray-400"></i>
+                        <div class="absolute inset-0 bg-black bg-opacity-40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <span class="text-white text-sm text-center px-2">បញ្ចូលឡូហ្គោ</span>
+                        </div>
+                    </div>
+                    <input type="file" id="logoInput" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+            </div>
+
+            <div class="flex-1 text-center sm:text-left w-full">
+                <h1 class="title-font text-2xl sm:text-3xl text-green-700 mb-4">កិច្ចការសិស្ស ភាសាខ្មែរ ថ្នាក់ទី៤</h1>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-gray-700 text-sm font-bold mb-2">ឈ្មោះសិស្ស (ភាសាខ្មែរ):</label>
+                            <input type="text" id="studentName" placeholder="វាយឈ្មោះទីនេះ..." class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-green-500" required>
+                            <p id="nameError" class="text-red-500 text-xs mt-1 hidden">សូមវាយបញ្ចូលតែអក្សរខ្មែរប៉ុណ្ណោះ!</p>
+                        </div>
+                        <div>
+                            <label class="block text-gray-700 text-sm font-bold mb-2">ថ្នាក់ទី:</label>
+                            <input type="text" id="studentClass" placeholder="ឧ. ២ ក" class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-green-500" required>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="p-6 text-center">
+            <h2 class="title-font text-xl text-blue-600 bg-blue-50 py-3 rounded-lg border border-blue-200 shadow-sm inline-block px-8">មេរៀនទី១ ៖ អំណាន រឿងយ៉ារីមើលថែប្អូន</h2>
+        </div>
+
+        <!-- Section 1: Checkboxes -->
+        <div class="p-6 border-b border-dashed border-gray-300" id="sec1-container">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fa-regular fa-square-check text-green-500 mr-2"></i>ផ្នែកទី១៖ គូសគ្រីស (✓) លើចម្លើយដែលត្រឹមត្រូវ (៥សំណួរ)</h3>
+                <span class="text-sm bg-orange-100 text-orange-600 px-3 py-1 rounded-full">ឆ្លើយបាន <span id="sec1-attempts">2</span> ដងទៀត</span>
+            </div>
+            <div class="space-y-4" id="sec1-questions">
+                <!-- JS will populate questions here -->
+            </div>
+            <button onclick="checkSec1()" class="mt-4 bg-green-500 hover:bg-green-600 text-white font-bold py-2 px-6 rounded-lg shadow transition">ផ្ទៀងផ្ទាត់ចម្លើយ</button>
+        </div>
+
+        <!-- Section 2: Matching -->
+        <div class="p-6 border-b border-dashed border-gray-300" id="sec2-container">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-arrows-turn-to-dots text-purple-500 mr-2"></i>ផ្នែកទី២៖ ផ្គូផ្គងពាក្យន័យដូច ឬទាក់ទងគ្នា</h3>
+                <span class="text-sm bg-orange-100 text-orange-600 px-3 py-1 rounded-full">ឆ្លើយបាន <span id="sec2-attempts">2</span> ដងទៀត</span>
+            </div>
+            <p class="text-sm text-gray-600 mb-4">ចុចលើពាក្យខាងឆ្វេង រួចចុចលើពាក្យខាងស្តាំដើម្បីគូសភ្ជាប់។ (ចុចលើបន្ទាត់ដើម្បីលុបវិញ)</p>
+            
+            <div class="relative w-full max-w-2xl mx-auto py-4" id="match-area">
+                <svg class="svg-lines" id="svgLines"></svg>
+                <div class="flex justify-between relative z-20">
+                    <!-- Left Column -->
+                    <div class="space-y-6 w-1/3" id="match-left">
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="L1">មើលថែ</div>
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="L2">បញ្ចុក</div>
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="L3">បំពេ</div>
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="L4">យំ</div>
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="L5">លេង</div>
+                    </div>
+                    <!-- Right Column -->
+                    <div class="space-y-6 w-1/3" id="match-right">
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="R1">បបរ</div>
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="R2">កម្សាន្ត</div>
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="R3">ថែរក្សា</div>
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="R4">ហូរទឹកភ្នែក</div>
+                        <div class="match-item border-2 border-gray-300 rounded-lg p-3 text-center bg-white shadow-sm" data-id="R5">ច្រៀងឱ្យគេង</div>
+                    </div>
+                </div>
+            </div>
+            <button onclick="checkSec2()" class="mt-4 bg-purple-500 hover:bg-purple-600 text-white font-bold py-2 px-6 rounded-lg shadow transition">ផ្ទៀងផ្ទាត់ចម្លើយ</button>
+        </div>
+
+        <!-- Section 3: Fill in Blanks -->
+        <div class="p-6 border-b border-dashed border-gray-300" id="sec3-container">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fa-solid fa-pen-nib text-orange-500 mr-2"></i>ផ្នែកទី៣៖ ជ្រើសរើសពាក្យទៅបំពេញចន្លោះ</h3>
+                <span class="text-sm bg-orange-100 text-orange-600 px-3 py-1 rounded-full">ឆ្លើយបាន <span id="sec3-attempts">2</span> ដងទៀត</span>
+            </div>
+            
+            <div class="bg-yellow-50 p-4 rounded-lg border border-yellow-200 mb-6 flex flex-wrap justify-center gap-3 font-bold text-blue-700">
+                ពាក្យ ៖ [បបរ] - [ប្អូន] - [គេង] - [លេង] - [សប្បាយចិត្ត]
+            </div>
+
+            <div class="space-y-4 text-lg" id="sec3-questions">
+                <!-- JS Populated -->
+            </div>
+            <button onclick="checkSec3()" class="mt-6 bg-orange-500 hover:bg-orange-600 text-white font-bold py-2 px-6 rounded-lg shadow transition">ផ្ទៀងផ្ទាត់ចម្លើយ</button>
+        </div>
+
+        <!-- Section 4: Radio Choices -->
+        <div class="p-6 border-b border-dashed border-gray-300" id="sec4-container">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-gray-800"><i class="fa-regular fa-circle-dot text-pink-500 mr-2"></i>ផ្នែកទី៤៖ ជ្រើសរើសចម្លើយដែលត្រឹមត្រូវបំផុត</h3>
+                <span class="text-sm bg-orange-100 text-orange-600 px-3 py-1 rounded-full">ឆ្លើយបាន <span id="sec4-attempts">2</span> ដងទៀត</span>
+            </div>
+            <div class="space-y-6" id="sec4-questions">
+                <!-- JS Populated -->
+            </div>
+            <button onclick="checkSec4()" class="mt-4 bg-pink-500 hover:bg-pink-600 text-white font-bold py-2 px-6 rounded-lg shadow transition">ផ្ទៀងផ្ទាត់ចម្លើយ</button>
+        </div>
+
+        <!-- Section 5: Games -->
+        <div class="p-6 bg-blue-50" id="sec5-container">
+            <h3 class="text-xl font-bold text-gray-800 mb-6 text-center"><i class="fa-solid fa-gamepad text-blue-500 mr-2"></i>ផ្នែកទី៥៖ ល្បែងសិក្សាសប្បាយៗ (៥ល្បែង)</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Game 1: Word Scramble -->
+                <div class="bg-white p-4 rounded-xl shadow border border-blue-100 text-center">
+                    <h4 class="font-bold text-blue-700 mb-2">ល្បែងទី១ ៖ តម្រៀបអក្សរ</h4>
+                    <p class="text-sm mb-2 text-gray-600">តម្រៀបអក្សរខាងក្រោមឱ្យចេញជាពាក្យ "បបរ"</p>
+                    <div class="flex justify-center gap-2 mb-4" id="g1-letters">
+                        <button class="bg-gray-200 px-4 py-2 rounded text-xl font-bold hover:bg-gray-300" onclick="g1Add('រ')">រ</button>
+                        <button class="bg-gray-200 px-4 py-2 rounded text-xl font-bold hover:bg-gray-300" onclick="g1Add('ប')">ប</button>
+                        <button class="bg-gray-200 px-4 py-2 rounded text-xl font-bold hover:bg-gray-300" onclick="g1Add('ប')">ប</button>
+                    </div>
+                    <div class="h-10 border-b-2 border-blue-400 mb-2 text-xl font-bold text-green-600 flex items-center justify-center tracking-widest" id="g1-answer"></div>
+                    <button class="text-sm text-red-500 underline" onclick="g1Clear()">លុបវិញ</button>
+                </div>
+
+                <!-- Game 2: Flashcard -->
+                <div class="bg-white p-4 rounded-xl shadow border border-blue-100 text-center flex flex-col items-center justify-center">
+                    <h4 class="font-bold text-blue-700 mb-2">ល្បែងទី២ ៖ បើកកាតទាយ</h4>
+                    <p class="text-sm mb-2 text-gray-600">ចុចលើកាតដើម្បីមើលអត្ថន័យ</p>
+                    <div class="game-card w-40 h-24 relative cursor-pointer" onclick="this.classList.toggle('flipped')">
+                        <div class="game-card-inner">
+                            <div class="game-card-front bg-blue-500 text-white rounded-lg flex items-center justify-center font-bold text-xl shadow-inner border-2 border-blue-600">
+                                បំពេ
+                            </div>
+                            <div class="game-card-back bg-green-500 text-white rounded-lg flex items-center justify-center font-bold text-md px-2 text-center shadow-inner border-2 border-green-600">
+                                ច្រៀងបំពេរឱ្យប្អូនគេងលក់
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Game 3: True/False -->
+                <div class="bg-white p-4 rounded-xl shadow border border-blue-100 text-center md:col-span-2">
+                    <h4 class="font-bold text-blue-700 mb-2">ល្បែងទី៣ ៖ ខុស ឬ ត្រូវ?</h4>
+                    <p class="text-lg mb-4 text-gray-800">"យ៉ារី ជាក្មេងកាច ចូលចិត្តវាយប្អូន"</p>
+                    <div class="flex justify-center gap-4">
+                        <button onclick="checkG3(false)" class="bg-green-500 hover:bg-green-600 text-white py-2 px-6 rounded-lg font-bold">ត្រូវ</button>
+                        <button onclick="checkG3(true)" class="bg-red-500 hover:bg-red-600 text-white py-2 px-6 rounded-lg font-bold">ខុស</button>
+                    </div>
+                    <p id="g3-feedback" class="mt-2 text-sm font-bold hidden"></p>
+                </div>
+                
+                <!-- Game 4 & 5 Keep simple for mobile layout -->
+                <div class="bg-white p-4 rounded-xl shadow border border-blue-100 text-center">
+                    <h4 class="font-bold text-blue-700 mb-2">ល្បែងទី៤ ៖ រាប់ចំនួនប្អូន</h4>
+                    <p class="text-sm mb-2 text-gray-600">តើយ៉ារីមានប្អូនប៉ុន្មាននាក់ក្នុងរឿង?</p>
+                    <div class="flex justify-center gap-2">
+                        <button class="w-10 h-10 rounded-full bg-gray-200 font-bold hover:bg-blue-300 focus:bg-blue-500 focus:text-white" onclick="checkG4(1, this)">១</button>
+                        <button class="w-10 h-10 rounded-full bg-gray-200 font-bold hover:bg-blue-300 focus:bg-blue-500 focus:text-white" onclick="checkG4(2, this)">២</button>
+                        <button class="w-10 h-10 rounded-full bg-gray-200 font-bold hover:bg-blue-300 focus:bg-blue-500 focus:text-white" onclick="checkG4(3, this)">៣</button>
+                    </div>
+                </div>
+
+                <div class="bg-white p-4 rounded-xl shadow border border-blue-100 text-center">
+                    <h4 class="font-bold text-blue-700 mb-2">ល្បែងទី៥ ៖ វាយពាក្យ</h4>
+                    <p class="text-sm mb-2 text-gray-600">វាយពាក្យ <strong class="text-black">ម៉ាក់សរសើរ</strong> ចូលក្នុងប្រអប់</p>
+                    <input type="text" id="g5-input" class="border rounded p-2 text-center w-full focus:ring-2 focus:ring-blue-500" placeholder="...">
+                    <button onclick="checkG5()" class="mt-2 text-sm bg-blue-500 text-white px-3 py-1 rounded">ពិនិត្យ</button>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Floating Footer Action Bar -->
+    <div class="fixed bottom-0 left-0 w-full bg-white border-t border-gray-200 shadow-[0_-5px_15px_rgba(0,0,0,0.1)] p-3 z-50 flex justify-center gap-4">
+        <button onclick="exportHTML()" class="bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-xl shadow-lg transition flex items-center gap-2">
+            <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Save/Export ទុក</span>
+        </button>
+        <button onclick="submitToTeacher()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition flex items-center gap-2 text-lg">
+            <i class="fa-solid fa-paper-plane"></i> បញ្ជូនទៅគ្រូ
+        </button>
+    </div>
+
+    <script>
+        // --- Name Validation ---
+        const nameInput = document.getElementById('studentName');
+        const nameError = document.getElementById('nameError');
+        nameInput.addEventListener('input', function(e) {
+            const khmerRegex = /^[\u1780-\u17FF\s]+$/;
+            if (this.value !== '' && !khmerRegex.test(this.value)) {
+                this.value = this.value.replace(/[^\u1780-\u17FF\s]/g, '');
+                nameError.classList.remove('hidden');
+            } else {
+                nameError.classList.add('hidden');
+            }
+        });
+
+        // --- Logo Upload Logic (Base64 for local storage & export) ---
+        let base64Logo = "";
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    base64Logo = e.target.result;
+                    displayLogo(base64Logo);
+                    localStorage.setItem('studentLogo', base64Logo);
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function displayLogo(src) {
+            const img = document.getElementById('schoolLogo');
+            const placeholder = document.getElementById('logoPlaceholder');
+            img.src = src;
+            img.classList.remove('hidden');
+            placeholder.classList.add('hidden');
+        }
+
+        // Load logo from localStorage if exists
+        window.onload = function() {
+            const savedLogo = localStorage.getItem('studentLogo');
+            if (savedLogo) {
+                base64Logo = savedLogo;
+                displayLogo(savedLogo);
+            }
+        }
+
+        // --- Global State ---
+        const maxAttempts = 2;
+        let attempts = { sec1: 0, sec2: 0, sec3: 0, sec4: 0 };
+        let scores = { sec1: 0, sec2: 0, sec3: 0, sec4: 0 };
+
+        function updateAttemptUI(section, sectionId) {
+            const remain = maxAttempts - attempts[section];
+            document.getElementById(sectionId).innerText = remain;
+            if (remain <= 0) {
+                document.getElementById(section + '-container').classList.add('disabled-section');
+                Swal.fire('អស់សិទ្ធិ!', `អ្នកបានឆ្លើយផ្នែកនេះលើសចំនួន២ដងហើយ។`, 'warning');
+            }
+        }
+
+        // --- Section 1: Checkboxes ---
+        const s1Data = [
+            { q: "១. តើយ៉ារីនៅផ្ទះជាមួយនរណា?", opts: ["ប្អូន", "យាយ", "តា"], ans: 0 },
+            { q: "២. ពេលម៉ាក់មិននៅ តើយ៉ារីធ្វើអ្វីខ្លះ?", opts: ["យំ", "មើលប្អូន", "ទៅលេងបាត់"], ans: 1 },
+            { q: "៣. តើយ៉ារីបញ្ចុកអ្វីដល់ប្អូន?", opts: ["ទឹក", "នំ", "បបរ"], ans: 2 },
+            { q: "៤. ពេលប្អូនគេង តើយ៉ារីធ្វើអ្វី?", opts: ["អង្គុយបក់ផ្លិតឱ្យ", "ទៅមើលទូរទស្សន៍", "ដេកតាមប្អូន"], ans: 0 },
+            { q: "៥. តើយ៉ារីជាក្មេងដូចម្តេច?", opts: ["ក្មេងខ្ជិល", "ក្មេងល្អ", "ក្មេងកាច"], ans: 1 }
+        ];
+
+        const s1Container = document.getElementById('sec1-questions');
+        s1Data.forEach((item, index) => {
+            let html = `<div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+                <p class="font-bold mb-2">${item.q}</p>
+                <div class="flex flex-wrap gap-4">`;
+            item.opts.forEach((opt, oIndex) => {
+                html += `<label class="flex items-center space-x-2 cursor-pointer bg-gray-50 px-3 py-2 rounded-md border border-gray-200 hover:bg-gray-100">
+                    <input type="checkbox" name="s1q${index}" value="${oIndex}" class="form-checkbox text-green-500 w-5 h-5 rounded">
+                    <span>${opt}</span>
+                </label>`;
+            });
+            html += `</div></div>`;
+            s1Container.innerHTML += html;
+        });
+
+        // Ensure only one checkbox per question acts like a radio for simplicity, or just grade checked ones
+        document.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+            cb.addEventListener('change', function() {
+                if(this.checked) {
+                    const group = document.getElementsByName(this.name);
+                    group.forEach(otherCb => {
+                        if(otherCb !== this) otherCb.checked = false;
+                    });
+                }
+            });
+        });
+
+        function checkSec1() {
+            if (attempts.sec1 >= maxAttempts) return;
+            attempts.sec1++;
+            
+            let currentScore = 0;
+            s1Data.forEach((item, index) => {
+                const group = document.getElementsByName(`s1q${index}`);
+                const container = group[0].closest('.bg-white');
+                container.classList.remove('border-green-400', 'border-red-400', 'bg-green-50', 'bg-red-50');
+                
+                let checkedVal = -1;
+                group.forEach(cb => { if(cb.checked) checkedVal = parseInt(cb.value); });
+                
+                if (checkedVal === item.ans) {
+                    currentScore++;
+                    container.classList.add('border-green-400', 'bg-green-50');
+                } else if (checkedVal !== -1) {
+                    container.classList.add('border-red-400', 'bg-red-50');
+                }
+            });
+            scores.sec1 = currentScore;
+            updateAttemptUI('sec1', 'sec1-attempts');
+        }
+
+        // --- Section 2: Matching ---
+        let selectedLeft = null;
+        let connections = []; // {left: id, right: id}
+        const rightMatches = { 'L1': 'R3', 'L2': 'R1', 'L3': 'R5', 'L4': 'R4', 'L5': 'R2' };
+
+        document.querySelectorAll('#match-left .match-item').forEach(item => {
+            item.addEventListener('click', function() {
+                if (attempts.sec2 >= maxAttempts) return;
+                document.querySelectorAll('#match-left .match-item').forEach(i => i.classList.remove('selected'));
+                this.classList.add('selected');
+                selectedLeft = this;
+            });
+        });
+
+        document.querySelectorAll('#match-right .match-item').forEach(item => {
+            item.addEventListener('click', function() {
+                if (attempts.sec2 >= maxAttempts || !selectedLeft) return;
+                
+                // Remove existing connection for this left item
+                connections = connections.filter(c => c.left !== selectedLeft.dataset.id);
+                // Remove existing connection for this right item
+                connections = connections.filter(c => c.right !== this.dataset.id);
+                
+                connections.push({ left: selectedLeft.dataset.id, right: this.dataset.id });
+                selectedLeft.classList.remove('selected');
+                selectedLeft = null;
+                drawLines();
+            });
+        });
+
+        function drawLines() {
+            const svg = document.getElementById('svgLines');
+            svg.innerHTML = '';
+            const svgRect = svg.getBoundingClientRect();
+
+            connections.forEach((conn, index) => {
+                const elLeft = document.querySelector(`[data-id="${conn.left}"]`);
+                const elRight = document.querySelector(`[data-id="${conn.right}"]`);
+                
+                const rLeft = elLeft.getBoundingClientRect();
+                const rRight = elRight.getBoundingClientRect();
+
+                const x1 = rLeft.right - svgRect.left;
+                const y1 = rLeft.top + rLeft.height/2 - svgRect.top;
+                const x2 = rRight.left - svgRect.left;
+                const y2 = rRight.top + rRight.height/2 - svgRect.top;
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x1);
+                line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2);
+                line.setAttribute('y2', y2);
+                line.setAttribute('stroke', '#8b5cf6'); // purple
+                line.setAttribute('stroke-width', '4');
+                line.setAttribute('stroke-linecap', 'round');
+                
+                // Make line clickable to delete
+                line.style.pointerEvents = 'auto';
+                line.style.cursor = 'pointer';
+                line.addEventListener('click', () => {
+                    if (attempts.sec2 < maxAttempts) {
+                        connections.splice(index, 1);
+                        drawLines();
+                        elLeft.classList.remove('correct', 'wrong');
+                        elRight.classList.remove('correct', 'wrong');
+                    }
+                });
+
+                svg.appendChild(line);
+            });
+        }
+        window.addEventListener('resize', drawLines);
+
+        function checkSec2() {
+            if (attempts.sec2 >= maxAttempts) return;
+            attempts.sec2++;
+            let currentScore = 0;
+            
+            document.querySelectorAll('.match-item').forEach(el => el.classList.remove('correct', 'wrong'));
+
+            connections.forEach(conn => {
+                const elLeft = document.querySelector(`[data-id="${conn.left}"]`);
+                const elRight = document.querySelector(`[data-id="${conn.right}"]`);
+                
+                if (rightMatches[conn.left] === conn.right) {
+                    currentScore++;
+                    elLeft.classList.add('correct');
+                    elRight.classList.add('correct');
+                } else {
+                    elLeft.classList.add('wrong');
+                    elRight.classList.add('wrong');
+                }
+            });
+            scores.sec2 = currentScore;
+            updateAttemptUI('sec2', 'sec2-attempts');
+        }
+
+        // --- Section 3: Fill in Blanks (Dropdown) ---
+        const s3Data = [
+            { t1: "១. យ៉ារីនៅមើល", t2: "។", ans: "ប្អូន" },
+            { t1: "២. យ៉ារីបញ្ចុក", t2: "ប្អូន។", ans: "បបរ" },
+            { t1: "៣. យ៉ារី", t2: "ជាមួយប្អូន។", ans: "លេង" },
+            { t1: "៤. ប្អូន", t2: "លក់ហើយ។", ans: "គេង" },
+            { t1: "៥. ម៉ាក់", t2: "ពេលឃើញយ៉ារីចេះមើលប្អូន។", ans: "សប្បាយចិត្ត" }
+        ];
+        const s3Options = ["", "បបរ", "ប្អូន", "គេង", "លេង", "សប្បាយចិត្ត"];
+        
+        const s3Container = document.getElementById('sec3-questions');
+        s3Data.forEach((item, index) => {
+            let optionsHtml = s3Options.map(opt => `<option value="${opt}">${opt}</option>`).join('');
+            s3Container.innerHTML += `
+                <div class="bg-white p-3 rounded shadow-sm flex items-center gap-2 flex-wrap" id="s3q${index}-container">
+                    <span>${item.t1}</span>
+                    <select id="s3q${index}" class="border-2 border-orange-300 rounded px-2 py-1 text-orange-700 font-bold focus:outline-none focus:border-orange-500 bg-orange-50">
+                        ${optionsHtml}
+                    </select>
+                    <span>${item.t2}</span>
+                </div>
+            `;
+        });
+
+        function checkSec3() {
+            if (attempts.sec3 >= maxAttempts) return;
+            attempts.sec3++;
+            let currentScore = 0;
+            
+            s3Data.forEach((item, index) => {
+                const select = document.getElementById(`s3q${index}`);
+                const container = document.getElementById(`s3q${index}-container`);
+                container.classList.remove('bg-green-100', 'bg-red-100');
+                
+                if (select.value === item.ans) {
+                    currentScore++;
+                    container.classList.add('bg-green-100');
+                } else if (select.value !== "") {
+                    container.classList.add('bg-red-100');
+                }
+            });
+            scores.sec3 = currentScore;
+            updateAttemptUI('sec3', 'sec3-attempts');
+        }
+
+        // --- Section 4: Radio ---
+        const s4Data = [
+            { q: "១. តើអត្ថបទនេះមានចំណងជើងអ្វី?", opts: ["រឿងយ៉ារីទៅរៀន", "រឿងយ៉ារីមើលថែប្អូន", "រឿងយ៉ារីញ៉ាំបបរ"], ans: 1 },
+            { q: "២. តើយ៉ារីចេះមើលប្អូនទេ?", opts: ["ចេះ", "មិនចេះ", "មិនច្បាស់"], ans: 0 },
+            { q: "៣. មុនគេង តើប្អូនយ៉ារីញ៉ាំអ្វី?", opts: ["ទឹកដោះគោ", "បបរ", "នំ"], ans: 1 },
+            { q: "៤. តើអ្នកណាសរសើរយ៉ារី?", opts: ["ប៉ា", "តាយាយ", "ម៉ាក់"], ans: 2 },
+            { q: "៥. ពេលម៉ាក់មកវិញ ម៉ាក់មានអារម្មណ៍ដូចម្តេច?", opts: ["ខឹង", "សប្បាយចិត្ត", "យំ"], ans: 1 }
+        ];
+
+        const s4Container = document.getElementById('sec4-questions');
+        s4Data.forEach((item, index) => {
+            let html = `<div class="bg-white p-4 rounded-lg shadow-sm border border-gray-100">
+                <p class="font-bold mb-2">${item.q}</p>
+                <div class="flex flex-col gap-2">`;
+            item.opts.forEach((opt, oIndex) => {
+                html += `<label class="flex items-center space-x-3 cursor-pointer p-2 rounded hover:bg-pink-50">
+                    <input type="radio" name="s4q${index}" value="${oIndex}" class="form-radio text-pink-500 w-5 h-5">
+                    <span>${opt}</span>
+                </label>`;
+            });
+            html += `</div></div>`;
+            s4Container.innerHTML += html;
+        });
+
+        function checkSec4() {
+            if (attempts.sec4 >= maxAttempts) return;
+            attempts.sec4++;
+            let currentScore = 0;
+            
+            s4Data.forEach((item, index) => {
+                const group = document.getElementsByName(`s4q${index}`);
+                const container = group[0].closest('.bg-white');
+                container.classList.remove('border-green-400', 'border-red-400', 'bg-green-50', 'bg-red-50');
+                
+                let checkedVal = -1;
+                group.forEach(radio => { if(radio.checked) checkedVal = parseInt(radio.value); });
+                
+                if (checkedVal === item.ans) {
+                    currentScore++;
+                    container.classList.add('border-green-400', 'bg-green-50');
+                } else if (checkedVal !== -1) {
+                    container.classList.add('border-red-400', 'bg-red-50');
+                }
+            });
+            scores.sec4 = currentScore;
+            updateAttemptUI('sec4', 'sec4-attempts');
+        }
+
+        // --- Section 5: Games Logic ---
+        let g1Word = "";
+        function g1Add(letter) {
+            if(g1Word.length < 3) {
+                g1Word += letter;
+                document.getElementById('g1-answer').innerText = g1Word;
+                if(g1Word === "បបរ") {
+                    document.getElementById('g1-answer').classList.remove('text-red-500');
+                    document.getElementById('g1-answer').classList.add('text-green-600');
+                    Swal.fire({title: 'ត្រឹមត្រូវ!', icon: 'success', timer: 1500, showConfirmButton: false});
+                } else if (g1Word.length === 3) {
+                    document.getElementById('g1-answer').classList.add('text-red-500');
+                }
+            }
+        }
+        function g1Clear() {
+            g1Word = "";
+            document.getElementById('g1-answer').innerText = "";
+        }
+
+        function checkG3(isWrong) {
+            const fb = document.getElementById('g3-feedback');
+            fb.classList.remove('hidden', 'text-green-600', 'text-red-600');
+            if(isWrong) { // Statement is false, so clicking false is Correct
+                fb.innerText = "ត្រឹមត្រូវ! យ៉ារីជាក្មេងល្អ។";
+                fb.classList.add('text-green-600');
+            } else {
+                fb.innerText = "ខុសហើយ! អានរឿងម្តងទៀត។";
+                fb.classList.add('text-red-600');
+            }
+        }
+
+        function checkG4(ans, btn) {
+            const btns = btn.parentElement.children;
+            for(let b of btns) { b.classList.remove('bg-green-500', 'bg-red-500', 'text-white'); b.classList.add('bg-gray-200'); }
+            
+            if(ans === 1) {
+                btn.classList.remove('bg-gray-200');
+                btn.classList.add('bg-green-500', 'text-white');
+            } else {
+                btn.classList.remove('bg-gray-200');
+                btn.classList.add('bg-red-500', 'text-white');
+            }
+        }
+
+        function checkG5() {
+            const val = document.getElementById('g5-input').value.trim();
+            if(val === "ម៉ាក់សរសើរ") {
+                Swal.fire({title: 'ពូកែណាស់!', icon: 'success', timer: 1500, showConfirmButton: false});
+            } else {
+                Swal.fire({title: 'ខុសហើយ', text: 'សូមពិនិត្យអក្ខរាវិរុទ្ធឡើងវិញ', icon: 'error', timer: 1500, showConfirmButton: false});
+            }
+        }
+
+        // --- Export HTML feature to save image inside file ---
+        function exportHTML() {
+            const clone = document.documentElement.cloneNode(true);
+            
+            // Inject the base64 logo directly into the img src of the clone so it persists without localStorage
+            if (base64Logo) {
+                const cloneImg = clone.querySelector('#schoolLogo');
+                if(cloneImg) {
+                    cloneImg.src = base64Logo;
+                    cloneImg.classList.remove('hidden');
+                    clone.querySelector('#logoPlaceholder').classList.add('hidden');
+                }
+            }
+
+            // Get current inputs and set them as default values in the HTML clone
+            clone.querySelector('#studentName').setAttribute('value', document.getElementById('studentName').value);
+            clone.querySelector('#studentClass').setAttribute('value', document.getElementById('studentClass').value);
+
+            const htmlContent = "<!DOCTYPE html>\n" + clone.outerHTML;
+            const blob = new Blob([htmlContent], { type: 'text/html' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `កិច្ចការសិស្ស_${document.getElementById('studentName').value || 'មិនស្គាល់ឈ្មោះ'}.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            Swal.fire('ជោគជ័យ', 'ឯកសារត្រូវបានទាញយក។ អ្នកអាចផ្ញើ File HTML នេះទៅកាន់ឧបករណ៍ផ្សេងបានដោយមានរូប Logo ជាប់ជាមួយស្រាប់។', 'success');
+        }
+
+        // --- Submit to Google Sheets ---
+        function submitToTeacher() {
+            const name = document.getElementById('studentName').value.trim();
+            const sClass = document.getElementById('studentClass').value.trim();
+
+            if(!name || !sClass) {
+                Swal.fire('សូមបំពេញព័ត៌មាន!', 'សូមវាយបញ្ចូលឈ្មោះ និងថ្នាក់របស់អ្នកជាមុនសិន។', 'warning');
+                return;
+            }
+            if(!/^[\u1780-\u17FF\s]+$/.test(name)) {
+                Swal.fire('ឈ្មោះមិនត្រឹមត្រូវ!', 'សូមវាយបញ្ចូលតែអក្សរខ្មែរប៉ុណ្ណោះ។', 'error');
+                return;
+            }
+
+            const totalScore = scores.sec1 + scores.sec2 + scores.sec3 + scores.sec4;
+            const totalMax = 20; // 5 questions per section * 4 sections
+
+            Swal.fire({
+                title: 'កំពុងបញ្ជូនទិន្នន័យ...',
+                html: `សិស្ស: ${name} (ថ្នាក់ ${sClass})<br>ពិន្ទុសរុប: ${totalScore}/${totalMax}`,
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                    
+                    // លោកគ្រូត្រូវយក Link ពី Apps Script (Web App URL) មកដាក់ជំនួសពាក្យខាងក្រោមនេះ
+                    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzRjBcCwctVcZnTYKC1NDQNa5d8aAPtQCgGUSMdRqVMr8FBEDOH5WW0ewWPBTDc9LKw9w/exec'; 
+                    
+                    const payload = {
+                        name: name,
+                        class: sClass,
+                        score1: scores.sec1,
+                        score2: scores.sec2,
+                        score3: scores.sec3,
+                        score4: scores.sec4,
+                        total: totalScore
+                    };
+
+                    fetch(GOOGLE_SCRIPT_URL, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: {
+                            'Content-Type': 'text/plain;charset=utf-8',
+                        },
+                        body: JSON.stringify(payload)
+                    }).then(() => {
+                        Swal.fire('បញ្ជូនជោគជ័យ!', 'កិច្ចការរបស់អ្នកត្រូវបានបញ្ជូនទៅគ្រូរួចរាល់នៅក្នុង Google Sheet។', 'success');
+                    }).catch(error => {
+                        console.error('Error:', error);
+                        Swal.fire('មានបញ្ហា!', 'មិនអាចបញ្ជូនទិន្នន័យបានទេ។ សូមពិនិត្យមើល Link Web App ម្តងទៀត។', 'error');
+                    });
+                }
+            });
+        }
+    </script>
+</body>
+</html>
